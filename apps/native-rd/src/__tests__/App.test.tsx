@@ -19,7 +19,20 @@ jest.mock("../services/sentry-report", () => ({
 }));
 
 jest.mock("expo", () => ({ reloadAppAsync: jest.fn() }));
-jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+// Renders the requested glyph polarity as a testID so tests can read it.
+jest.mock("expo-status-bar", () => {
+  const { View } = jest.requireActual("react-native");
+  return {
+    StatusBar: ({ style }: { style: string }) => (
+      <View testID={`status-bar-${style}`} />
+    ),
+  };
+});
+// Welcome's own suites cover its content; here only the branch matters.
+jest.mock("../screens/WelcomeScreen", () => {
+  const { View } = jest.requireActual("react-native");
+  return { WelcomeScreen: () => <View testID="welcome-screen" /> };
+});
 // Screen coverage lives in navigation/__tests__/screenErrorBoundary.test.tsx.
 jest.mock("../navigation", () => {
   const { View } = jest.requireActual("react-native");
@@ -43,6 +56,7 @@ jest.mock("../components/StartupGate", () => ({
 const mockFailAt: { layer: "fonts" | "theme" | "shell" | null } = {
   layer: null,
 };
+const mockTheme: { name: string | null } = { name: null };
 const mockStartup: { isFirstLaunch: boolean | null; isThemeRestored: boolean } =
   { isFirstLaunch: null, isThemeRestored: false };
 
@@ -59,7 +73,14 @@ jest.mock("../hooks/useTheme", () => {
     ...actual,
     useTheme: () => {
       if (mockFailAt.layer === "theme") throw new Error("theme failed");
-      return actual.useTheme();
+      const state = actual.useTheme();
+      if (!mockTheme.name) return state;
+      const { themes } = jest.requireActual("../themes/compose");
+      return {
+        ...state,
+        themeName: mockTheme.name,
+        theme: themes[mockTheme.name],
+      };
     },
   };
 });
@@ -93,6 +114,7 @@ beforeEach(() => {
   mockFailAt.layer = null;
   mockStartup.isFirstLaunch = null;
   mockStartup.isThemeRestored = false;
+  mockTheme.name = null;
 });
 
 describe("App root error boundary", () => {
@@ -129,5 +151,28 @@ describe("App startup: the navigator waits for the saved theme", () => {
     mockStartup.isThemeRestored = true;
     render(<App />);
     expect(screen.getByTestId("tab-navigator")).toBeTruthy();
+  });
+});
+
+// #868: Welcome previews themes on the header band, so the status-bar glyphs
+// must follow the band's ink there too, not the OS default (dark glyphs).
+describe("App first launch: status bar follows the Welcome header band", () => {
+  beforeEach(() => {
+    mockStartup.isFirstLaunch = true;
+    mockStartup.isThemeRestored = true;
+  });
+
+  it("uses light glyphs on a dark header (Night Ride)", () => {
+    mockTheme.name = "dark-default";
+    render(<App />);
+    expect(screen.getByTestId("welcome-screen")).toBeTruthy();
+    expect(screen.getByTestId("status-bar-light")).toBeTruthy();
+  });
+
+  it("uses dark glyphs on a light header (default)", () => {
+    mockTheme.name = "light-default";
+    render(<App />);
+    expect(screen.getByTestId("welcome-screen")).toBeTruthy();
+    expect(screen.getByTestId("status-bar-dark")).toBeTruthy();
   });
 });

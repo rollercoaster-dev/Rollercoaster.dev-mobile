@@ -70,6 +70,13 @@ function ThemedApp() {
 
   const navTheme = navigationTheme(theme, isDark);
 
+  // Status-bar glyph polarity follows the header foreground, so the
+  // clock/wifi/battery read as part of the header band on every theme. Welcome
+  // sits on the same band and previews themes live, so it needs this too.
+  const headerFgIsLight =
+    getContrastRatio(theme.chrome.screenHeaderFg, "#000000") >
+    getContrastRatio(theme.chrome.screenHeaderFg, "#ffffff");
+
   let body: React.ReactNode;
   if (isFirstLaunch === null || !isThemeRestored) {
     // Loading: Evolu answered but the first settings row hasn't landed yet, or
@@ -90,6 +97,7 @@ function ThemedApp() {
     // to report a failed persist (#503), and `useToast` throws without one.
     body = (
       <ToastProvider>
+        <StatusBar style={headerFgIsLight ? "light" : "dark"} />
         <WelcomeScreen onGetStarted={markSeen} />
       </ToastProvider>
     );
@@ -110,9 +118,6 @@ function ThemedApp() {
     // A focused screen may claim the strip (useTopInsetColor) when it renders a
     // full-bleed surface instead of a header band — then the glyph polarity
     // follows that surface rather than the header foreground.
-    const headerFgIsLight =
-      getContrastRatio(theme.chrome.screenHeaderFg, "#000000") >
-      getContrastRatio(theme.chrome.screenHeaderFg, "#ffffff");
     const stripNeedsLightGlyphs = topInsetColor
       ? getContrastRatio(topInsetColor, "#ffffff") >
         getContrastRatio(topInsetColor, "#000000")
