@@ -60,6 +60,7 @@
     "title": "About",
     "appLabel": "App",
     "versionLabel": "Version",
+    "privacyLabel": "Privacy policy",
     "builtWith": "Built with Expo + Evolu + Unistyles"
   }
 }
