@@ -288,7 +288,6 @@ export function SettingsScreen({
           />
           <SettingsRow
             label={t("settings:about.privacyLabel")}
-            value="rollercoaster.dev/privacy"
             onPress={openPrivacyPolicy}
           />
         </SettingsSection>
