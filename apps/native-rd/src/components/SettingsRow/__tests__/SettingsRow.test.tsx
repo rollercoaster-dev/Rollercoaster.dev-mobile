@@ -146,6 +146,20 @@ describe("SettingsRow", () => {
       expect(radio.props.accessibilityState).toEqual({ checked: false });
     });
 
+    // Radio rows select in place; a chevron would promise a new screen (#876).
+    it("shows no chevron on a pressable radio row", () => {
+      renderWithProviders(
+        <SettingsRow
+          label="Compact"
+          accessibilityRole="radio"
+          checked
+          onPress={jest.fn()}
+        />,
+      );
+      expect(screen.getByRole("radio", { name: "Compact" })).toBeOnTheScreen();
+      expect(screen.queryByText("›")).toBeNull();
+    });
+
     it("defaults checked to false when a radio row omits the prop", () => {
       renderWithProviders(
         <SettingsRow
