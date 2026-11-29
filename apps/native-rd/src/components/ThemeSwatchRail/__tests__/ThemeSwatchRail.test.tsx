@@ -179,4 +179,53 @@ describe("ThemeSwatchRail", () => {
       expect(screen.getByLabelText(label)).toBeOnTheScreen();
     });
   });
+
+  // Previewing a theme applies it app-wide, including to this list. Rows sized
+  // from the active theme grew under Warm Studio / Loud & Clear and moved the
+  // next row out from under the finger (#875).
+  describe("row type metrics stay fixed while previewing (#875)", () => {
+    // Build the stylesheet with the given theme active: swap the unistyles
+    // mock's create() for one that feeds the factory that theme.
+    const stylesUnder = (variant: "dyslexia" | "lowVision") => {
+      const unistyles = jest.requireMock("react-native-unistyles") as {
+        StyleSheet: { create: (fn: unknown) => unknown };
+      };
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { composeTheme } = require("../../../themes/compose");
+      const active = composeTheme("light", variant);
+      const original = unistyles.StyleSheet.create;
+      let styles: Record<string, Record<string, unknown>> = {};
+      jest.isolateModules(() => {
+        unistyles.StyleSheet.create = (fn) =>
+          (fn as (t: unknown) => unknown)(active);
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          styles = require("../ThemeSwatchRail.styles").styles;
+        } finally {
+          unistyles.StyleSheet.create = original;
+        }
+      });
+      return styles;
+    };
+
+    it.each(["dyslexia", "lowVision"] as const)(
+      "%s active: name and description use the default theme's type",
+      (variant) => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { themes } = require("../../../themes/compose");
+        const base = themes["light-default"];
+        const styles = stylesUnder(variant);
+        expect(styles.label).toMatchObject({
+          fontSize: base.size.md,
+          lineHeight: base.lineHeight.md,
+          fontFamily: base.fontFamily.body,
+        });
+        expect(styles.description).toMatchObject({
+          fontSize: base.size.sm,
+          lineHeight: base.lineHeight.sm,
+          fontFamily: base.fontFamily.body,
+        });
+      },
+    );
+  });
 });

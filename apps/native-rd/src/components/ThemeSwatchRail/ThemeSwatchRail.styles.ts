@@ -1,6 +1,17 @@
 import { StyleSheet } from "react-native-unistyles";
+import { themes } from "../../themes/compose";
 
 const SWATCH_SIZE = 40;
+
+/**
+ * Type metrics for the picker rows, fixed to the default theme (#875). The
+ * picker previews a theme by applying it app-wide, so rows styled from the
+ * active theme grew under Warm Studio (Lexend + roomier line height) and Loud
+ * & Clear (1.25x sizes), shifting the next row out from under the finger.
+ * Colours still follow the active theme; only size, line height and font stay
+ * put. The OS font scale still applies.
+ */
+const PICKER_TYPE = themes["light-default"];
 
 export const styles = StyleSheet.create((theme) => ({
   // One labeled radio row per theme, stacked. Rows (not a wrapping set of
@@ -48,7 +59,8 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
   },
   check: {
-    fontSize: theme.size.md,
+    fontSize: PICKER_TYPE.size.md,
+    fontFamily: PICKER_TYPE.fontFamily.body,
     fontWeight: theme.fontWeight.bold,
   },
   text: {
@@ -56,16 +68,16 @@ export const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
   },
   label: {
-    fontSize: theme.size.md,
-    lineHeight: theme.lineHeight.md,
+    fontSize: PICKER_TYPE.size.md,
+    lineHeight: PICKER_TYPE.lineHeight.md,
     fontWeight: theme.fontWeight.bold,
-    fontFamily: theme.fontFamily.body,
+    fontFamily: PICKER_TYPE.fontFamily.body,
     color: theme.colors.text,
   },
   description: {
-    fontSize: theme.size.sm,
-    lineHeight: theme.lineHeight.sm,
-    fontFamily: theme.fontFamily.body,
+    fontSize: PICKER_TYPE.size.sm,
+    lineHeight: PICKER_TYPE.lineHeight.sm,
+    fontFamily: PICKER_TYPE.fontFamily.body,
     color: theme.colors.textSecondary,
     marginTop: 2,
   },

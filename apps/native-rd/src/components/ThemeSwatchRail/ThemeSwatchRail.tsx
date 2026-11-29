@@ -5,7 +5,14 @@ import { themes, type ThemeName } from "../../themes/compose";
 import { themeA11yLabel } from "../../i18n/labels";
 import { getSwatch, stripeWidths } from "./swatch-utils";
 import { Text } from "../Text";
+import { capFor } from "../../utils/typeScale";
 import { styles } from "./ThemeSwatchRail.styles";
+
+// OS-scale caps at the default theme's scale, to match the fixed type metrics
+// in the styles (#875): the active theme's scale must not resize the rows.
+const TITLE_CAP = capFor("title", false, 1);
+const METADATA_CAP = capFor("metadata", false, 1);
+const CHECK_CAP = capFor("body", true, 1);
 
 interface ThemeSwatchRailProps {
   selectedThemeId: ThemeName;
@@ -107,6 +114,7 @@ export function ThemeSwatchRail({
                     <Text
                       variant="body"
                       chrome
+                      maxFontSizeMultiplier={CHECK_CAP}
                       style={[styles.check, { color: colors.accentPurple }]}
                     >
                       ✓
@@ -127,11 +135,16 @@ export function ThemeSwatchRail({
                   <Text
                     variant="title"
                     testID={isSelected ? "selected-theme" : undefined}
+                    maxFontSizeMultiplier={TITLE_CAP}
                     style={styles.label}
                   >
                     {t(`common:theme.options.${id}.label`)}
                   </Text>
-                  <Text variant="metadata" style={styles.description}>
+                  <Text
+                    variant="metadata"
+                    maxFontSizeMultiplier={METADATA_CAP}
+                    style={styles.description}
+                  >
                     {t(`common:theme.options.${id}.description`)}
                   </Text>
                 </View>
