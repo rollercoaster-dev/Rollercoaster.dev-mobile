@@ -1,6 +1,6 @@
 # Privacy Policy - rollercoaster.dev
 
-**Last updated:** 2026-05-06
+**Last updated:** 2026-11-29
 
 This policy applies to the **rollercoaster.dev mobile app** for iOS and Android.
 
@@ -149,6 +149,45 @@ If this policy changes, the updated version will be posted at this URL with a ne
 
 Material changes, such as introducing sync or new data transmission, will be clearly communicated before release.
 
+## Who is responsible (controller)
+
+The controller for any personal data processed in connection with the app (GDPR Art. 4(7), Art. 13(1)(a)) is:
+
+Joe Czarnecki
+<!-- TODO(#613): postal address pending. Do not publish this policy until a real, serviceable address replaces this line. -->
+
+[Postal address to be added before publication]
+Germany
+
+Email: hello@rollercoaster.dev
+
+## Legal basis
+
+Your goals, steps, evidence, badges, and preferences are processed only on your device. We do not receive them, so we do not process them as a controller.
+
+Crash and error diagnostics sent to Sentry are processed on the basis of our legitimate interest in keeping the app stable and secure (GDPR Art. 6(1)(f)). We keep that interest proportionate by collecting only the technical data listed above and scrubbing personal data before sending. You can object to this processing at any time (see "Your rights").
+
+## How long we keep data
+
+Crash and error reports are kept in Sentry only as long as needed to diagnose and fix the bug, and no longer than Sentry's configured retention period for the project. Data on your device stays until you delete it or uninstall the app.
+
+## Your rights
+
+Under the GDPR you have the right to:
+
+- **Access** the personal data we hold about you (Art. 15)
+- **Rectification** of inaccurate data (Art. 16)
+- **Erasure** of your data (Art. 17)
+- **Restriction** of processing (Art. 18)
+- **Data portability** (Art. 20)
+- **Object** to processing based on legitimate interest, including crash diagnostics (Art. 21)
+
+To use any of these rights, email hello@rollercoaster.dev. Because crash reports carry no user identity, we may need details from you, such as the time of a crash and your device model, to find a report that relates to you.
+
+## Right to complain
+
+You have the right to lodge a complaint with a data protection supervisory authority (GDPR Art. 77), in particular in the EU member state where you live, work, or where you think an infringement took place.
+
 ## Contact
 
 If you have questions about this privacy policy:
@@ -158,8 +197,4 @@ If you have questions about this privacy policy:
 
 ## Jurisdiction
 
-This app is developed in Germany.
-
-German and EU data protection rules, including the GDPR, may apply where crash diagnostics are considered personal data. Sentry acts as a third-party processor/service provider for crash diagnostics.
-
-You can contact us about privacy rights or questions at hello@rollercoaster.dev.
+This app is developed in Germany. German and EU data protection law, including the GDPR, applies. Sentry acts as our processor for crash diagnostics, with data sent to Sentry's EU (Germany) region.
