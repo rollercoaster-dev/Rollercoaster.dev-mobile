@@ -163,9 +163,15 @@ export function FocusPillTabBar({ state, navigation }: BottomTabBarProps) {
   return (
     <View
       {...sheetA11yProps}
+      testID="tab-bar-strip"
       style={[
         styles.container,
         {
+          // The strip under the pill fills the bottom inset, so it mirrors the
+          // header band (one surface top and bottom). brandAccentBg is light
+          // lavender in Night Ride and read as a stray bar there (#874).
+          backgroundColor: theme.chrome.screenHeaderBg,
+          borderTopColor: theme.chrome.screenHeaderBorder,
           paddingBottom: Math.max(insets.bottom, 4),
           paddingLeft: Math.max(insets.left, 0) + 16,
           paddingRight: Math.max(insets.right, 0) + 16,
@@ -246,9 +252,7 @@ export function FocusPillTabBar({ state, navigation }: BottomTabBarProps) {
 
 const styles = StyleSheet.create((theme) => ({
   container: {
-    backgroundColor: theme.chrome.brandAccentBg,
     borderTopWidth: theme.borderWidth.medium,
-    borderTopColor: theme.chrome.brandAccentBorder,
     overflow: "visible" as const,
   },
   bar: {

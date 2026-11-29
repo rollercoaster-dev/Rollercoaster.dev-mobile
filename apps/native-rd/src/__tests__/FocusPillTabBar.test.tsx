@@ -202,6 +202,38 @@ describe("FocusPillTabBar", () => {
     );
   });
 
+  describe("bottom strip surface (#874)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const unistylesMock = require("react-native-unistyles");
+
+    afterEach(() => {
+      unistylesMock.useUnistyles.mockReturnValue({
+        theme: unistylesMock.mockTheme,
+      });
+    });
+
+    // The strip fills the gesture-nav inset under the pill. It must mirror the
+    // header band, not brandAccentBg, which is light lavender in Night Ride.
+    it.each([
+      ["light", "default"],
+      ["dark", "default"],
+      ["light", "highContrast"],
+      ["light", "lowInfo"],
+    ] as const)("%s-%s: strip uses the header band colour", (mode, variant) => {
+      const theme = composeTheme(mode, variant);
+      unistylesMock.useUnistyles.mockReturnValue({ theme });
+      const { props } = buildProps();
+      renderWithProviders(<FocusPillTabBar {...props} />);
+      const strip = screen.getByTestId("tab-bar-strip");
+      const flat = Object.assign(
+        {},
+        ...[strip.props.style].flat(Infinity).filter(Boolean),
+      );
+      expect(flat.backgroundColor).toBe(theme.chrome.screenHeaderBg);
+      expect(flat.borderTopColor).toBe(theme.chrome.screenHeaderBorder);
+    });
+  });
+
   // The bar renders outside every screen, so a screen's sheet can't isolate it
   // on its own (#686).
   it("leaves the assistive-tech tree while any sheet is open", () => {
