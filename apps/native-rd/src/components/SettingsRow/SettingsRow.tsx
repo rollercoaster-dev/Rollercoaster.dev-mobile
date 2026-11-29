@@ -98,7 +98,9 @@ export function SettingsRow({
           }}
         />
       )}
-      {onPress && !toggle && (
+      {/* The chevron means "opens another screen". Radio rows select in place,
+          so they show only the ✓ their parent renders (#876). */}
+      {onPress && !toggle && accessibilityRole !== "radio" && (
         <Text variant="metadata" style={styles.chevron}>
           ›
         </Text>
