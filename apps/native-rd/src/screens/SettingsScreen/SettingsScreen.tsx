@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Linking,
 } from "react-native";
 import * as Application from "expo-application";
 import * as Sentry from "@sentry/react-native";
@@ -39,6 +40,14 @@ import { Logger } from "../../shims/rd-logger";
 import { styles } from "./SettingsScreen.styles";
 
 const logger = new Logger("SettingsScreen");
+
+export const PRIVACY_POLICY_URL = "https://rollercoaster.dev/privacy";
+
+function openPrivacyPolicy() {
+  Linking.openURL(PRIVACY_POLICY_URL).catch((error: unknown) => {
+    logger.error("openPrivacyPolicy failed", { error });
+  });
+}
 
 export function isSentryDebugToolsEnabled(value: string | undefined): boolean {
   return value === "true";
@@ -276,6 +285,10 @@ export function SettingsScreen({
             onLongPress={
               sentryDebugToolsEnabled ? triggerSentryNativeCrash : undefined
             }
+          />
+          <SettingsRow
+            label={t("settings:about.privacyLabel")}
+            onPress={openPrivacyPolicy}
           />
         </SettingsSection>
 
