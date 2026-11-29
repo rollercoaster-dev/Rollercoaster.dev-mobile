@@ -37,6 +37,12 @@ export const styles = StyleSheet.create((theme) => ({
   // plus the ✓ on the swatch, so selection never relies on color alone.
   rowSelected: {
     borderWidth: theme.borderWidth.thick,
+    // Padding gives back the extra border so the selected row keeps the same
+    // outer size and the rows below don't shift when selection moves (#875).
+    paddingVertical:
+      theme.space[2] - (theme.borderWidth.thick - theme.borderWidth.thin),
+    paddingHorizontal:
+      theme.space[3] - (theme.borderWidth.thick - theme.borderWidth.thin),
     borderColor: theme.colors.text,
     backgroundColor: theme.colors.backgroundSecondary,
   },

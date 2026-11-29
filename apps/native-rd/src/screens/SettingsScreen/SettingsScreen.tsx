@@ -28,6 +28,7 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { SettingsSection } from "../../components/SettingsSection";
 import { SettingsRow } from "../../components/SettingsRow";
 import { SettingsThemeSection } from "../../components/SettingsThemeSection";
+import { useScrollAnchor } from "../../hooks/useScrollAnchor";
 import { SettingsDensityRows } from "../../components/SettingsDensityRows";
 import { SettingsMotionRows } from "../../components/SettingsMotionRows";
 import { useToast } from "../../components/Toast";
@@ -220,10 +221,16 @@ export function SettingsScreen({
   const { themeName, setTheme } = useThemeContext();
   const { showToast } = useToast();
 
+  // A previewed theme can grow content above the tapped row; keep it put.
+  const { scrollRef, onScroll, keepInPlace } = useScrollAnchor();
+
   return (
     <View style={styles.screen}>
       <ScreenHeader title={t("settings:title")} />
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[styles.scrollContent, tabInset]}
         style={styles.scrollContainer}
       >
@@ -237,6 +244,7 @@ export function SettingsScreen({
               showToast({ message: t("settings:errors.themeSaveFailed") });
             }
           }}
+          onRowShift={keepInPlace}
         />
 
         <ErrorBoundary>

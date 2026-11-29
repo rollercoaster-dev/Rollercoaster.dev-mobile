@@ -9,6 +9,7 @@ import { BrandMark } from "../../components/BrandMark";
 import { HeaderBand } from "../../components/ScreenHeader/HeaderBand";
 import { ThemeSwatchRail } from "../../components/ThemeSwatchRail";
 import { ThemeSampleCard } from "../../components/ThemeSampleCard";
+import { useScrollAnchor } from "../../hooks/useScrollAnchor";
 import { useToast } from "../../components/Toast";
 import { useThemeContext } from "../../hooks/useTheme";
 import type { ThemeName } from "../../themes/compose";
@@ -24,6 +25,8 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation(["welcome", "common", "settings"]);
+  // A previewed theme can grow the header and intro; keep the tapped row put.
+  const { scrollRef, onScroll, keepInPlace } = useScrollAnchor();
 
   // setTheme applies the theme in-session immediately and returns false only
   // when persisting it failed. The swatch still reads as selected (the theme
@@ -54,6 +57,9 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
       </HeaderBand>
 
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         style={styles.body}
         contentContainerStyle={styles.bodyContent}
       >
@@ -73,6 +79,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         <ThemeSwatchRail
           selectedThemeId={themeName}
           onSelect={handleSelectTheme}
+          onRowShift={keepInPlace}
         />
       </ScrollView>
 

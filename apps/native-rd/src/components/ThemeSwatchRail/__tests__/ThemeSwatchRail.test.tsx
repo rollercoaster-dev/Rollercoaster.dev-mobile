@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import {
   renderWithProviders,
   screen,
@@ -227,5 +227,53 @@ describe("ThemeSwatchRail", () => {
         });
       },
     );
+  });
+
+  // A previewed theme can grow the header/intro above the list; the rail
+  // reports how far the tapped row moved so the parent can scroll it back.
+  describe("tapped row anchoring (#875)", () => {
+    let rafSpy: jest.SpyInstance;
+    beforeEach(() => {
+      rafSpy = jest
+        .spyOn(global, "requestAnimationFrame")
+        .mockImplementation((cb) => {
+          cb(0);
+          return 0;
+        });
+    });
+    afterEach(() => rafSpy.mockRestore());
+
+    it("selects the theme and reports the row's on-screen move", () => {
+      const ys = [1245, 1395];
+      // Rows are host Views; RN's jest preset stubs their measure methods on
+      // the View prototype.
+      const measureSpy = jest
+        .spyOn(
+          View.prototype as unknown as {
+            measureInWindow: (
+              cb: (x: number, y: number, w: number, h: number) => void,
+            ) => void;
+          },
+          "measureInWindow",
+        )
+        .mockImplementation((cb) => cb(0, ys.shift() ?? 0, 0, 0));
+      const onSelect = jest.fn();
+      const onRowShift = jest.fn();
+      renderWithProviders(
+        <ThemeSwatchRail
+          selectedThemeId="light-default"
+          onSelect={onSelect}
+          onRowShift={onRowShift}
+        />,
+      );
+      fireEvent.press(screen.getByTestId("theme-swatch-light-dyslexia"));
+      expect(onSelect).toHaveBeenCalledWith("light-dyslexia");
+      expect(onRowShift).toHaveBeenCalledWith(150);
+      // Measured before selecting, so the "before" is the pre-theme position.
+      expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+        onRowShift.mock.invocationCallOrder[0],
+      );
+      measureSpy.mockRestore();
+    });
   });
 });
