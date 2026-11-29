@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { View, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 import { themeOptions } from "../../hooks/useTheme";
@@ -5,11 +6,30 @@ import { themes, type ThemeName } from "../../themes/compose";
 import { themeA11yLabel } from "../../i18n/labels";
 import { getSwatch, stripeWidths } from "./swatch-utils";
 import { Text } from "../Text";
+import { capFor } from "../../utils/typeScale";
 import { styles } from "./ThemeSwatchRail.styles";
+
+// OS-scale caps at the default theme's scale, to match the fixed type metrics
+// in the styles (#875): the active theme's scale must not resize the rows.
+const TITLE_CAP = capFor("title", false, 1);
+const METADATA_CAP = capFor("metadata", false, 1);
+const CHECK_CAP = capFor("body", true, 1);
 
 interface ThemeSwatchRailProps {
   selectedThemeId: ThemeName;
   onSelect: (id: ThemeName) => void;
+  /**
+   * Called with how far (px, down is positive) the tapped row moved on screen
+   * once the picked theme is applied, so the parent ScrollView can scroll by
+   * the same amount and keep the row under the finger (#875). See
+   * `useScrollAnchor`.
+   */
+  onRowShift?: (dy: number) => void;
+}
+
+/** Two frames: one for the theme to apply, one for the new layout to land. */
+function afterLayout(fn: () => void) {
+  requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
 /**
@@ -28,8 +48,35 @@ interface ThemeSwatchRailProps {
 export function ThemeSwatchRail({
   selectedThemeId,
   onSelect,
+  onRowShift,
 }: ThemeSwatchRailProps) {
   const { t } = useTranslation(["common"]);
+  const rowRefs = useRef(new Map<ThemeName, View>());
+
+  // Previewing a theme can grow everything above the list (header, intro,
+  // sample card), pushing the tapped row down. Measure the row before and
+  // after and report the move so the parent scrolls it back (#875).
+  const handlePress = (id: ThemeName) => {
+    const row = rowRefs.current.get(id);
+    let selected = false;
+    // Fabric answers measureInWindow synchronously, so the "before" position
+    // is read before the theme applies. Selecting never waits on it: if the
+    // callback doesn't come back synchronously, select without anchoring.
+    if (onRowShift && row?.measureInWindow) {
+      row.measureInWindow((_x, before) => {
+        if (selected) return;
+        selected = true;
+        onSelect(id);
+        afterLayout(() =>
+          row.measureInWindow((_x2, after) => onRowShift(after - before)),
+        );
+      });
+    }
+    if (!selected) {
+      selected = true;
+      onSelect(id);
+    }
+  };
 
   return (
     <View>
@@ -65,8 +112,12 @@ export function ThemeSwatchRail({
             return (
               <Pressable
                 key={id}
+                ref={(node) => {
+                  if (node) rowRefs.current.set(id, node);
+                  else rowRefs.current.delete(id);
+                }}
                 testID={`theme-swatch-${id}`}
-                onPress={() => onSelect(id)}
+                onPress={() => handlePress(id)}
                 accessible
                 accessibilityRole="radio"
                 accessibilityState={{ checked: isSelected }}
@@ -107,6 +158,7 @@ export function ThemeSwatchRail({
                     <Text
                       variant="body"
                       chrome
+                      maxFontSizeMultiplier={CHECK_CAP}
                       style={[styles.check, { color: colors.accentPurple }]}
                     >
                       ✓
@@ -127,11 +179,16 @@ export function ThemeSwatchRail({
                   <Text
                     variant="title"
                     testID={isSelected ? "selected-theme" : undefined}
+                    maxFontSizeMultiplier={TITLE_CAP}
                     style={styles.label}
                   >
                     {t(`common:theme.options.${id}.label`)}
                   </Text>
-                  <Text variant="metadata" style={styles.description}>
+                  <Text
+                    variant="metadata"
+                    maxFontSizeMultiplier={METADATA_CAP}
+                    style={styles.description}
+                  >
                     {t(`common:theme.options.${id}.description`)}
                   </Text>
                 </View>

@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import {
   renderWithProviders,
   screen,
@@ -177,6 +177,103 @@ describe("ThemeSwatchRail", () => {
       const label = i18n.t("common:theme.picker.groupLabel");
       expect(label.startsWith("[")).toBe(true);
       expect(screen.getByLabelText(label)).toBeOnTheScreen();
+    });
+  });
+
+  // Previewing a theme applies it app-wide, including to this list. Rows sized
+  // from the active theme grew under Warm Studio / Loud & Clear and moved the
+  // next row out from under the finger (#875).
+  describe("row type metrics stay fixed while previewing (#875)", () => {
+    // Build the stylesheet with the given theme active: swap the unistyles
+    // mock's create() for one that feeds the factory that theme.
+    const stylesUnder = (variant: "dyslexia" | "lowVision") => {
+      const unistyles = jest.requireMock("react-native-unistyles") as {
+        StyleSheet: { create: (fn: unknown) => unknown };
+      };
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { composeTheme } = require("../../../themes/compose");
+      const active = composeTheme("light", variant);
+      const original = unistyles.StyleSheet.create;
+      let styles: Record<string, Record<string, unknown>> = {};
+      jest.isolateModules(() => {
+        unistyles.StyleSheet.create = (fn) =>
+          (fn as (t: unknown) => unknown)(active);
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          styles = require("../ThemeSwatchRail.styles").styles;
+        } finally {
+          unistyles.StyleSheet.create = original;
+        }
+      });
+      return styles;
+    };
+
+    it.each(["dyslexia", "lowVision"] as const)(
+      "%s active: name and description use the default theme's type",
+      (variant) => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { themes } = require("../../../themes/compose");
+        const base = themes["light-default"];
+        const styles = stylesUnder(variant);
+        expect(styles.label).toMatchObject({
+          fontSize: base.size.md,
+          lineHeight: base.lineHeight.md,
+          fontFamily: base.fontFamily.body,
+        });
+        expect(styles.description).toMatchObject({
+          fontSize: base.size.sm,
+          lineHeight: base.lineHeight.sm,
+          fontFamily: base.fontFamily.body,
+        });
+      },
+    );
+  });
+
+  // A previewed theme can grow the header/intro above the list; the rail
+  // reports how far the tapped row moved so the parent can scroll it back.
+  describe("tapped row anchoring (#875)", () => {
+    let rafSpy: jest.SpyInstance;
+    beforeEach(() => {
+      rafSpy = jest
+        .spyOn(global, "requestAnimationFrame")
+        .mockImplementation((cb) => {
+          cb(0);
+          return 0;
+        });
+    });
+    afterEach(() => rafSpy.mockRestore());
+
+    it("selects the theme and reports the row's on-screen move", () => {
+      const ys = [1245, 1395];
+      // Rows are host Views; RN's jest preset stubs their measure methods on
+      // the View prototype.
+      const measureSpy = jest
+        .spyOn(
+          View.prototype as unknown as {
+            measureInWindow: (
+              cb: (x: number, y: number, w: number, h: number) => void,
+            ) => void;
+          },
+          "measureInWindow",
+        )
+        .mockImplementation((cb) => cb(0, ys.shift() ?? 0, 0, 0));
+      const onSelect = jest.fn();
+      const onRowShift = jest.fn();
+      renderWithProviders(
+        <ThemeSwatchRail
+          selectedThemeId="light-default"
+          onSelect={onSelect}
+          onRowShift={onRowShift}
+        />,
+      );
+      fireEvent.press(screen.getByTestId("theme-swatch-light-dyslexia"));
+      expect(onSelect).toHaveBeenCalledWith("light-dyslexia");
+      expect(onRowShift).toHaveBeenCalledWith(150);
+      // Measured before selecting, so the "before" is the pre-theme position.
+      expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+        onRowShift.mock.invocationCallOrder[0],
+      );
+      measureSpy.mockRestore();
     });
   });
 });

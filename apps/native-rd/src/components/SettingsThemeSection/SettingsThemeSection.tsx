@@ -9,6 +9,8 @@ import { styles } from "./SettingsThemeSection.styles";
 interface SettingsThemeSectionProps {
   selectedThemeId: ThemeName;
   onSelect: (id: ThemeName) => void;
+  /** Forwarded to ThemeSwatchRail; see `useScrollAnchor` (#875). */
+  onRowShift?: (dy: number) => void;
 }
 
 /**
@@ -33,6 +35,7 @@ interface SettingsThemeSectionProps {
 export function SettingsThemeSection({
   selectedThemeId,
   onSelect,
+  onRowShift,
 }: SettingsThemeSectionProps) {
   const { t } = useTranslation(["settings"]);
 
@@ -42,6 +45,7 @@ export function SettingsThemeSection({
         <ThemeSwatchRail
           selectedThemeId={selectedThemeId}
           onSelect={onSelect}
+          onRowShift={onRowShift}
         />
         <ThemeSampleCard themeId={selectedThemeId} />
       </View>
