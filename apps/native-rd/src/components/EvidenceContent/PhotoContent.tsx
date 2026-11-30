@@ -88,6 +88,9 @@ export function PhotoContent({ uri, description }: PhotoContentProps) {
           style={styles.captionScrollLargeType}
           contentContainerStyle={styles.captionBar}
           testID="photo-caption-scroll"
+          // Android: keep the bar visible so a long caption reads as
+          // scrollable, not clipped. iOS flashes it on touch.
+          persistentScrollbar
         >
           <Text style={styles.captionText}>{description}</Text>
         </ScrollView>
