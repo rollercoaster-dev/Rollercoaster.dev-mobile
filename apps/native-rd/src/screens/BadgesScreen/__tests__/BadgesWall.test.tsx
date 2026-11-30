@@ -9,6 +9,7 @@ import { withRepeat } from "react-native-reanimated";
 import { BadgesWall, wallLayoutFor } from "../BadgesWall";
 import type { BadgesWallGalleryItem, BadgesWallSpotlight } from "../BadgesWall";
 import { formatDate } from "../../../utils/format";
+import { mockFontScale } from "../../../__tests__/fontScale";
 import { BadgeShape, BadgeFrame, BadgeIconWeight } from "../../../badges/types";
 import type { BadgeDesign } from "../../../badges/types";
 
@@ -140,6 +141,31 @@ describe("BadgesWall", () => {
         />,
       );
       expect(screen.getByText(goalTitle).props.numberOfLines).toBe(2);
+    });
+
+    // #752: at large type the title is what the user came to read.
+    it("shows the whole spotlight title in the compact layout at large type", () => {
+      const goalTitle =
+        "Document every step of the accessible community archive project";
+      const renderWall = () =>
+        renderWithProviders(
+          <BadgesWall
+            count={1}
+            spotlight={{ ...SPOTLIGHT, goalTitle }}
+            gallery={[]}
+            onOpenBadge={noop}
+            onSeeGoals={noop}
+          />,
+        );
+      renderWall();
+      expect(screen.getByText("→")).toBeOnTheScreen();
+      screen.unmount();
+
+      mockFontScale(1.5);
+      renderWall();
+      expect(screen.getByText(goalTitle).props.numberOfLines).toBeUndefined();
+      // Compact layout: the decorative arrow gives its width to the title.
+      expect(screen.queryByText("→")).toBeNull();
     });
 
     it("renders the spotlight badge art via BadgeRenderer when a design is set", () => {

@@ -46,10 +46,16 @@ export const styles = StyleSheet.create((theme) => ({
     borderColor: theme.chrome.celebrationFg,
     borderWidth: theme.borderWidth.medium,
     borderRadius: theme.radius.pill,
+    // Never wider than the band, so a wrapped label stays inside it (#752).
+    maxWidth: "100%",
     ...shadowStyle(theme, "cardElevationSmall"),
   },
   chipLabel: {
     color: theme.surfaceBorder.surfaceCardFg,
     fontWeight: theme.fontWeight.bold,
+  },
+  // Large type: shrink to the chip's width so the label wraps (#752).
+  chipLabelWrapping: {
+    flexShrink: 1,
   },
 }));

@@ -8,6 +8,16 @@ export const styles = StyleSheet.create((theme) => ({
     padding: theme.space[4],
     justifyContent: "center",
   },
+  // Large type (ScrollAtLargeType): same frame and centering, but the card
+  // scrolls from the top once it no longer fits (#752).
+  scroll: {
+    backgroundColor: theme.colors.background,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    padding: theme.space[4],
+    justifyContent: "center",
+  },
   card: {
     backgroundColor: theme.colors.backgroundSecondary,
     borderWidth: theme.borderWidth.medium,
