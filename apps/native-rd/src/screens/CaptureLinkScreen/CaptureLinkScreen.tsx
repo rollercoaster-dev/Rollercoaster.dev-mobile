@@ -21,6 +21,7 @@ import { STRING_1000_MAX_LENGTH } from "../../db/schema";
 import { reportError } from "../../services/sentry-report";
 import { useEvidenceStartBreadcrumb } from "../../hooks/useEvidenceStartBreadcrumb";
 import { useUnsavedExitGuard } from "../../hooks/useUnsavedExitGuard";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { useTabScreenContentInset } from "../../navigation/useTabScreenContentInset";
 import type { CaptureLinkScreenProps } from "../../navigation/types";
 import { isValidUrl, normalizeUrl } from "../../utils/url";
@@ -29,6 +30,9 @@ import { styles } from "./CaptureLinkScreen.styles";
 export function CaptureLinkScreen({ route }: CaptureLinkScreenProps) {
   const navigation = useNavigation();
   const { t } = useTranslation(["captureLink", "common"]);
+  // The preview is how the user checks what they pasted: show all of it at
+  // large type (#752).
+  const { isLargeType } = useTypeScale();
   const { goalId, stepId } = route.params;
   const tabInset = useTabScreenContentInset();
 
@@ -165,7 +169,7 @@ export function CaptureLinkScreen({ route }: CaptureLinkScreenProps) {
                 <Text
                   variant="body"
                   style={styles.previewUrl}
-                  numberOfLines={2}
+                  numberOfLines={isLargeType ? undefined : 2}
                   accessibilityLabel={t("captureLink:preview.a11y", {
                     url: trimmedUrl,
                   })}

@@ -15,6 +15,12 @@ export const styles = StyleSheet.create((theme) => ({
     width: "100%",
     height: "100%",
   },
+  // Large type: the caption strip may take up to this share of the viewer,
+  // then scrolls, so the photo stays the main thing on screen (#752).
+  captionScrollLargeType: {
+    flexGrow: 0,
+    maxHeight: "40%",
+  },
   captionBar: {
     paddingHorizontal: theme.space[4],
     paddingVertical: theme.space[3],

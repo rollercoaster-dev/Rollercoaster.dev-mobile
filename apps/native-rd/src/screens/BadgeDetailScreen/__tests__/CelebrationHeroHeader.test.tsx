@@ -9,6 +9,7 @@ import {
   type CelebrationHeroHeaderProps,
 } from "../CelebrationHeroHeader";
 import { createDefaultBadgeDesign } from "../../../badges/types";
+import { mockFontScale } from "../../../__tests__/fontScale";
 
 const makeProps = (
   overrides?: Partial<CelebrationHeroHeaderProps>,
@@ -148,4 +149,27 @@ describe("CelebrationHeroHeader", () => {
       expect(screen.getByTestId(testID).props.accessibilityLabel).toBe(label);
     },
   );
+
+  describe("large type (#752)", () => {
+    it("clamps the title and credential chip at default size", () => {
+      renderWithProviders(<CelebrationHeroHeader {...makeProps()} />);
+      expect(screen.getByText("90 Days Rewired").props.numberOfLines).toBe(2);
+      expect(
+        screen.getByText("Verifiable · earned Jun 18, 2026").props
+          .numberOfLines,
+      ).toBe(1);
+    });
+
+    it("wraps the title and credential chip in full at large type", () => {
+      mockFontScale(1.5);
+      renderWithProviders(<CelebrationHeroHeader {...makeProps()} />);
+      expect(
+        screen.getByText("90 Days Rewired").props.numberOfLines,
+      ).toBeUndefined();
+      expect(
+        screen.getByText("Verifiable · earned Jun 18, 2026").props
+          .numberOfLines,
+      ).toBeUndefined();
+    });
+  });
 });

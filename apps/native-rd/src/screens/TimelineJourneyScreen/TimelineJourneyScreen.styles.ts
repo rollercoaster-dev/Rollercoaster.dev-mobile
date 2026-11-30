@@ -73,4 +73,12 @@ export const styles = StyleSheet.create((theme) => ({
   timelineContainer: {
     position: "relative",
   },
+  // Large type: the header is the first scroll child and runs edge to edge, so
+  // the scroll content drops its padding and the steps carry it instead (#752).
+  scrollContentLargeType: {
+    paddingBottom: theme.space[4],
+  },
+  timelineContainerLargeType: {
+    padding: theme.space[4],
+  },
 }));

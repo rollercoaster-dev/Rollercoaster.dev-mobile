@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { TimelineNode } from "../TimelineNode";
 import { stepStateColorMap } from "../TimelineNode/stepStateColorMap";
 import { TimelineEvidenceCard } from "../TimelineEvidenceCard";
@@ -77,6 +78,9 @@ export function TimelineStep({
 }: TimelineStepProps) {
   const { t } = useTranslation(["timelineJourney"]);
   const [expanded, setExpanded] = useState(defaultExpanded);
+  // Large type: titles wrap in full. Accessibility sizes: the state pill and
+  // chevron drop under the title so it keeps the card's width (#752).
+  const { isLargeType, isAccessibilitySize } = useTypeScale();
   // E (state) — the one #406 color language: the header state word reads from the
   // same map the node uses (stepStateColorMap), replacing the old StatusBadge.
   // The word itself is the Timeline's own vocabulary (#453), not StepCard's.
@@ -110,10 +114,20 @@ export function TimelineStep({
             accessibilityRole={hasEvidence ? "button" : "text"}
             accessibilityLabel={`${step.title}, ${statusLabel}`}
             accessibilityState={hasEvidence ? { expanded } : undefined}
-            style={styles.header}
+            style={[styles.header, isAccessibilitySize && styles.headerStacked]}
+            testID={`timeline-step-header-${step.id}`}
           >
-            <View style={styles.titleContainer}>
-              <Text variant="body" style={styles.title} numberOfLines={2}>
+            <View
+              style={[
+                styles.titleContainer,
+                isAccessibilitySize && styles.titleContainerStacked,
+              ]}
+            >
+              <Text
+                variant="body"
+                style={styles.title}
+                numberOfLines={isLargeType ? undefined : 2}
+              >
                 {step.title}
               </Text>
             </View>
@@ -199,6 +213,7 @@ function ChildRow({
 }) {
   const { t } = useTranslation(["timelineJourney"]);
   const [expanded, setExpanded] = useState(false);
+  const { isLargeType, isAccessibilitySize } = useTypeScale();
   // #406 state word (E) replaces StatusBadge here too. Children carry no C/B
   // band (OQ-2); the evidence drawer below is pre-existing #293 behavior — the
   // prototype's E-only (no-drawer) child is a fidelity follow-up owned by #378.
@@ -229,13 +244,22 @@ function ChildRow({
             title: child.title,
           })}
           accessibilityState={hasEvidence ? { expanded } : undefined}
-          style={styles.childHeader}
+          style={[
+            styles.childHeader,
+            isAccessibilitySize && styles.headerStacked,
+          ]}
+          testID={`timeline-child-header-${child.id}`}
         >
-          <View style={styles.titleContainer}>
+          <View
+            style={[
+              styles.titleContainer,
+              isAccessibilitySize && styles.titleContainerStacked,
+            ]}
+          >
             <Text
               variant="metadata"
               style={styles.childTitle}
-              numberOfLines={2}
+              numberOfLines={isLargeType ? undefined : 2}
             >
               {child.title}
             </Text>

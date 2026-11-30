@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
 import { Button } from "../Button";
+import { ScrollAtLargeType } from "../ScrollAtLargeType";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { openLinkInBrowser } from "../../utils/evidenceViewers";
 import { Logger } from "../../shims/rd-logger";
 import { styles } from "./LinkContent.styles";
@@ -16,6 +18,10 @@ export interface LinkContentProps {
 
 export function LinkContent({ uri, description }: LinkContentProps) {
   const { t } = useTranslation(["common"]);
+  // The viewer's whole job is showing the evidence: at large type nothing is
+  // clipped and the card scrolls instead (#752).
+  const { isLargeType } = useTypeScale();
+  const maxLines = isLargeType ? undefined : 3;
 
   function handleOpen() {
     openLinkInBrowser(uri).catch((error) => {
@@ -27,16 +33,21 @@ export function LinkContent({ uri, description }: LinkContentProps) {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollAtLargeType
+      style={styles.container}
+      scrollStyle={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      testID="link-content"
+    >
       <View style={styles.card}>
         {description ? (
-          <Text style={styles.title} numberOfLines={3}>
+          <Text style={styles.title} numberOfLines={maxLines}>
             {description}
           </Text>
         ) : null}
         <Text
           style={styles.url}
-          numberOfLines={3}
+          numberOfLines={maxLines}
           accessibilityRole="text"
           selectable
         >
@@ -48,6 +59,6 @@ export function LinkContent({ uri, description }: LinkContentProps) {
           variant="primary"
         />
       </View>
-    </View>
+    </ScrollAtLargeType>
   );
 }

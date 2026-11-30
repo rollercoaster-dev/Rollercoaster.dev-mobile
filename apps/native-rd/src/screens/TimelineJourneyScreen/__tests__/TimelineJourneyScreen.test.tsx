@@ -394,6 +394,36 @@ describe("TimelineJourneyScreen", () => {
     });
   });
 
+  describe("full goal text at large type (#752)", () => {
+    const scrollHasTitle = () =>
+      within(screen.getByTestId("timeline-scroll")).queryByText(
+        "Learn TypeScript",
+      ) !== null;
+
+    it("pins a clamped header above the timeline at default size", () => {
+      setupQueries();
+      renderWithProviders(<TimelineJourneyScreen {...routeProps} />);
+      expect(screen.getByText("Learn TypeScript").props.numberOfLines).toBe(2);
+      expect(
+        screen.getByText("Master the type system").props.numberOfLines,
+      ).toBe(3);
+      expect(scrollHasTitle()).toBe(false);
+    });
+
+    it("scrolls the full title and description with the timeline at large type", () => {
+      mockFontScale(1.5);
+      setupQueries();
+      renderWithProviders(<TimelineJourneyScreen {...routeProps} />);
+      expect(
+        screen.getByText("Learn TypeScript").props.numberOfLines,
+      ).toBeUndefined();
+      expect(
+        screen.getByText("Master the type system").props.numberOfLines,
+      ).toBeUndefined();
+      expect(scrollHasTitle()).toBe(true);
+    });
+  });
+
   describe("honest breakdown bar (#451)", () => {
     it("names each bucket instead of a bare completed/total ratio", () => {
       setupQueries();
