@@ -75,9 +75,10 @@ const mockCreateStep = jest.fn((..._args: unknown[]): MockResult => ({
   ok: true,
   value: { id: `step-row-${nextStepRowId++}` },
 }));
+let nextSubRowId = 1;
 const mockCreateSubStep = jest.fn((..._args: unknown[]): MockResult => ({
   ok: true,
-  value: { id: "sub-row-1" },
+  value: { id: `sub-row-${nextSubRowId++}` },
 }));
 
 jest.mock("../../../db", () => ({
@@ -92,6 +93,22 @@ jest.mock("../../../db", () => ({
   createGoal: (...args: unknown[]) => mockCreateGoal(...args),
   createStep: (...args: unknown[]) => mockCreateStep(...args),
   createSubStep: (...args: unknown[]) => mockCreateSubStep(...args),
+  updateGoal: (...args: unknown[]) => mockUpdateGoal(...args),
+  deleteStep: (...args: unknown[]) => mockDeleteStep(...args),
+  deleteGoal: (...args: unknown[]) => mockDeleteGoal(...args),
+}));
+
+const mockUpdateGoal = jest.fn((..._args: unknown[]): MockResult => ({
+  ok: true,
+  value: { id: "goal-1" },
+}));
+const mockDeleteStep = jest.fn((..._args: unknown[]): MockResult => ({
+  ok: true,
+  value: { id: "deleted" },
+}));
+const mockDeleteGoal = jest.fn((..._args: unknown[]): MockResult => ({
+  ok: true,
+  value: { id: "goal-1" },
 }));
 
 const mockReportError = jest.fn();
@@ -138,11 +155,47 @@ function advanceToReady(firstStepTitle = FIRST_STEP) {
   fireEvent.press(screen.getByTestId("new-goal-build-ready-button"));
 }
 
+/** Build list: row 1 (FIRST_STEP) broken into one sub-step, row 2 "Paint it". */
+function advanceToReadyWithSubStep() {
+  advanceToBuild();
+  fireEvent.press(screen.getByTestId(`edit-goal-break-into-${ROW_1}`));
+  fireEvent.changeText(
+    screen.getByTestId("edit-goal-add-step-input"),
+    "Paint it",
+  );
+  fireEvent.press(screen.getByTestId("edit-goal-add-step-button"));
+  fireEvent.press(screen.getByTestId("new-goal-build-ready-button"));
+}
+
+/** Start Working with row 1 inserting (default mock) and row 2 failing. */
+function startWorkingFailingOnRow2() {
+  mockCreateStep
+    .mockImplementationOnce((): MockResult => ({
+      ok: true,
+      value: { id: `step-row-${nextStepRowId++}` },
+    }))
+    .mockImplementationOnce((): MockResult => ({
+      ok: false,
+      error: { type: "ValidMutationSizeError" },
+    }));
+  fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+}
+
+/** Close, then Discard; async so the guard's cleanup promise settles in act. */
+async function pressDiscard() {
+  fireEvent.press(screen.getByTestId("new-goal-close-button"));
+  const buttons = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+  await act(async () => {
+    buttons[1]?.onPress?.();
+  });
+}
+
 let alertSpy: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
   nextStepRowId = 1;
+  nextSubRowId = 1;
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
 
@@ -613,6 +666,254 @@ describe("NewGoalScreen", () => {
         kind: "create",
       });
     });
+
+    // #720: the goal row survives a failed step insert, so retrying must reuse
+    // it — not create a second goal — and replace the partial step rows.
+    it("reuses the same goal when Start Working is retried after a step insert fails", () => {
+      renderWithProviders(<NewGoalScreen />);
+      advanceToBuild();
+      fireEvent.changeText(
+        screen.getByTestId("edit-goal-add-step-input"),
+        "Paint it",
+      );
+      fireEvent.press(screen.getByTestId("edit-goal-add-step-button"));
+      fireEvent.press(screen.getByTestId("new-goal-build-ready-button"));
+
+      // Row 1 inserts as step-row-1, row 2 fails.
+      startWorkingFailingOnRow2();
+
+      expect(mockReplace).not.toHaveBeenCalled();
+      // Draft kept: still on the ready summary with both steps.
+      expect(screen.getByText(GOAL_TITLE)).toBeOnTheScreen();
+      expect(
+        screen.getByText(t("newGoal:ready.stepCountSummary", { count: 2 })),
+      ).toBeOnTheScreen();
+
+      mockCreateStep.mockClear();
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      expect(mockCreateGoal).toHaveBeenCalledTimes(1);
+      expect(mockUpdateGoal).not.toHaveBeenCalled();
+      expect(mockDeleteStep.mock.calls).toEqual([["step-row-1"]]);
+      // The stale row is gone before any replacement row is written.
+      expect(mockDeleteStep.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCreateStep.mock.invocationCallOrder[0],
+      );
+      expect(mockCreateStep.mock.calls.map((call) => call.slice(0, 3))).toEqual(
+        [
+          ["goal-1", FIRST_STEP, 0],
+          ["goal-1", "Paint it", 1],
+        ],
+      );
+      expect(
+        mockCreateStep.mock.results.map((result) => result.value.value.id),
+      ).toEqual(["step-row-2", "step-row-3"]);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith("FocusMode", {
+        goalId: "goal-1",
+      });
+    });
+
+    // Sub-steps are deleted before their parent, so a cleanup that fails
+    // part-way never leaves a live sub-step under a deleted parent; the row
+    // whose delete failed is retried on the next press.
+    it("deletes prior sub-steps before their parent and retries a failed cleanup", () => {
+      renderWithProviders(<NewGoalScreen />);
+      advanceToReadyWithSubStep();
+      // step-row-1 and its sub-row-1 insert, then row 2 fails.
+      startWorkingFailingOnRow2();
+      expect(mockCreateSubStep).toHaveBeenCalledTimes(1);
+
+      const deleteError = { type: "ValidMutationSizeError" };
+      mockDeleteStep.mockReturnValueOnce({ ok: false, error: deleteError });
+      mockCreateStep.mockClear();
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      expect(mockDeleteStep.mock.calls).toEqual([["sub-row-1"]]);
+      expect(mockCreateStep).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(mockReportError).toHaveBeenLastCalledWith(deleteError, {
+        area: "goal.mutate",
+        kind: "create",
+      });
+
+      mockDeleteStep.mockClear();
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      expect(mockDeleteStep.mock.calls).toEqual([
+        ["sub-row-1"],
+        ["step-row-1"],
+      ]);
+      expect(mockCreateGoal).toHaveBeenCalledTimes(1);
+      expect(mockCreateStep).toHaveBeenCalledTimes(2);
+      expect(mockCreateSubStep).toHaveBeenLastCalledWith(
+        "goal-1",
+        "step-row-2",
+        t("newGoal:build.newSubStepTitle"),
+        0,
+        ["text"],
+      );
+      expect(mockReplace).toHaveBeenCalledWith("FocusMode", {
+        goalId: "goal-1",
+      });
+    });
+
+    it("renames the kept goal on retry and stops if that update fails", () => {
+      renderWithProviders(<NewGoalScreen />);
+      advanceToReady();
+      mockCreateStep.mockReturnValueOnce({
+        ok: false,
+        error: { type: "ValidMutationSizeError" },
+      });
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      // Back to the name step and edit the title.
+      const goBack = t("common:screenHeader.a11y.goBack");
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.changeText(
+        screen.getByTestId("new-goal-title-input"),
+        "Build a bigger birdhouse",
+      );
+      fireEvent.press(screen.getByTestId("new-goal-next-button"));
+      fireEvent.press(screen.getByTestId("new-goal-next-button"));
+      fireEvent.press(screen.getByTestId("new-goal-build-ready-button"));
+
+      const updateError = { type: "ValidMutationSizeError" };
+      mockUpdateGoal.mockReturnValueOnce({ ok: false, error: updateError });
+      mockCreateStep.mockClear();
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      expect(mockUpdateGoal).toHaveBeenCalledWith("goal-1", {
+        title: "Build a bigger birdhouse",
+      });
+      expect(mockCreateStep).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(mockReportError).toHaveBeenLastCalledWith(updateError, {
+        area: "goal.mutate",
+        kind: "create",
+      });
+
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      expect(mockUpdateGoal).toHaveBeenCalledTimes(2);
+      expect(mockCreateGoal).toHaveBeenCalledTimes(1);
+      expect(mockCreateStep).toHaveBeenCalledWith("goal-1", FIRST_STEP, 0, [
+        "text",
+      ]);
+      expect(mockReplace).toHaveBeenCalledWith("FocusMode", {
+        goalId: "goal-1",
+      });
+    });
+
+    // The E2E fault injector (#720) drives this same retry on a device; with
+    // both flags set it fails the first step write once, and the retry must
+    // still land on the one goal the failed attempt created.
+    it("recovers from the injected E2E step-write fault on retry", () => {
+      const keys = [
+        "EXPO_PUBLIC_E2E_MODE",
+        "EXPO_PUBLIC_E2E_FAIL_FIRST_STEP_WRITE",
+      ];
+      const saved = keys.map((key) => process.env[key]);
+      keys.forEach((key) => (process.env[key] = "true"));
+      try {
+        renderWithProviders(<NewGoalScreen />);
+        advanceToReady();
+        fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+        expect(mockCreateGoal).toHaveBeenCalledTimes(1);
+        expect(mockCreateStep).not.toHaveBeenCalled();
+        expect(mockReplace).not.toHaveBeenCalled();
+        expect(mockReportError).toHaveBeenLastCalledWith(
+          { type: "E2EInjectedStepWriteFault" },
+          { area: "goal.mutate", kind: "create" },
+        );
+
+        fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+        expect(mockCreateGoal).toHaveBeenCalledTimes(1);
+        expect(mockCreateStep).toHaveBeenCalledTimes(1);
+        expect(mockReplace).toHaveBeenCalledWith("FocusMode", {
+          goalId: "goal-1",
+        });
+      } finally {
+        keys.forEach((key, i) => {
+          if (saved[i] === undefined) delete process.env[key];
+          else process.env[key] = saved[i];
+        });
+      }
+    });
+
+    it("soft-deletes the goal a failed save left behind when the user discards", async () => {
+      renderWithProviders(<NewGoalScreen />);
+      advanceToReady();
+      mockCreateStep.mockReturnValueOnce({
+        ok: false,
+        error: { type: "ValidMutationSizeError" },
+      });
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      await pressDiscard();
+
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockDeleteGoal).toHaveBeenCalledWith("goal-1");
+    });
+
+    // The leftover goal is unsaved work on its own: clearing every draft field
+    // must not let Close skip the prompt and orphan it as an active goal.
+    it("still prompts and deletes the leftover goal after the draft is cleared", async () => {
+      renderWithProviders(<NewGoalScreen />);
+      advanceToReady();
+      mockCreateStep.mockReturnValueOnce({
+        ok: false,
+        error: { type: "ValidMutationSizeError" },
+      });
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      // Clear the draft: delete the only row, then blank the first step and title.
+      const goBack = t("common:screenHeader.a11y.goBack");
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.press(screen.getByTestId(`edit-goal-step-delete-${ROW_1}`));
+      fireEvent.press(screen.getByText(t("common:actions.delete")));
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.changeText(screen.getByTestId("new-goal-first-step-input"), "");
+      fireEvent.press(screen.getByLabelText(goBack));
+      fireEvent.changeText(screen.getByTestId("new-goal-title-input"), "");
+      alertSpy.mockClear();
+
+      await pressDiscard();
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        t("common:unsavedChanges.title"),
+        t("common:unsavedChanges.message"),
+        expect.any(Array),
+      );
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockDeleteGoal).toHaveBeenCalledWith("goal-1");
+    });
+
+    it("still leaves on Discard when deleting the leftover goal fails", async () => {
+      const deleteError = new Error("db locked");
+      mockDeleteGoal.mockImplementationOnce(() => {
+        throw deleteError;
+      });
+      renderWithProviders(<NewGoalScreen />);
+      advanceToReady();
+      mockCreateStep.mockReturnValueOnce({
+        ok: false,
+        error: { type: "ValidMutationSizeError" },
+      });
+      fireEvent.press(screen.getByTestId("new-goal-start-working-button"));
+
+      await pressDiscard();
+
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockReportError).toHaveBeenLastCalledWith(deleteError, {
+        area: "goal.mutate",
+        kind: "delete",
+      });
+    });
   });
 
   it("keeps a dirty draft intact until the user chooses Discard", () => {
@@ -642,6 +943,8 @@ describe("NewGoalScreen", () => {
     expect(mockCreateGoal).not.toHaveBeenCalled();
     expect(mockCreateStep).not.toHaveBeenCalled();
     expect(mockCreateSubStep).not.toHaveBeenCalled();
+    // Nothing was persisted, so there is no goal to clean up.
+    expect(mockDeleteGoal).not.toHaveBeenCalled();
   });
 
   it("protects an unfinished Quick Add step and retains it across wizard back", () => {

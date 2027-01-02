@@ -10,9 +10,10 @@
  * React state**. Nothing is written to Evolu until "Start Working" on the ready
  * step, which persists the goal, its steps and their sub-steps in one batch
  * (D2). Leaving an unfinished wizard requires an explicit discard decision;
- * the confirmation does not persist an orphan goal.
+ * the confirmation does not persist an orphan goal, and discarding after a
+ * failed partial save soft-deletes the goal that save left behind (#720).
  */
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -25,11 +26,19 @@ import {
   createGoal,
   createStep,
   createSubStep,
+  deleteGoal,
+  deleteStep,
   EvidenceType,
+  updateGoal,
   type GoalId,
   type StepId,
 } from "../../db";
 import { reportError } from "../../services/sentry-report";
+import { runEvoluMutation } from "../../utils/evoluMutation";
+import {
+  consumeE2EStepWriteFault,
+  E2E_STEP_WRITE_FAULT,
+} from "../../dev/e2eStepWriteFault";
 import { useUnsavedExitGuard } from "../../hooks/useUnsavedExitGuard";
 import type { GoalsStackParamList } from "../../navigation/types";
 import { newGoalWizardCopy } from "./newGoalWizardCopy";
@@ -71,8 +80,43 @@ export function NewGoalScreen() {
   const [addStepDraft, setAddStepDraft] = useState("");
   const [evidencePickerOpen, setEvidencePickerOpen] = useState(false);
   const { steps, stepProps } = useNewGoalSteps();
+
+  /**
+   * The goal a failed Start Working attempt left behind (#720), plus the step
+   * rows it got through, in insertion order (each parent before its children).
+   * See handleStartWorking.
+   */
+  const persistedRef = useRef<{
+    goalId: GoalId;
+    title: string;
+    stepIds: StepId[];
+  } | null>(null);
+  // Mirrors `persistedRef` as state so the exit guard re-renders with the
+  // cleanup hook; a pristine Discard keeps the guard's synchronous path.
+  const [hasLeftoverGoal, setHasLeftoverGoal] = useState(false);
+
+  /**
+   * Discard after a partial save soft-deletes the leftover goal, the same
+   * single write Goals and Edit Goal use to delete one, so it doesn't linger
+   * as an active goal the user chose to throw away. Best-effort: the guard
+   * leaves either way once the user chose Discard, so a failure is reported.
+   */
+  function discardPersistedGoal() {
+    const persisted = persistedRef.current;
+    if (!persisted) return;
+    const ok = runEvoluMutation(
+      () => deleteGoal(persisted.goalId),
+      (error) => reportError(error, { area: "goal.mutate", kind: "delete" }),
+    );
+    if (ok) persistedRef.current = null;
+  }
+
   const { requestExit, exitAfterSave } = useUnsavedExitGuard({
+    onDiscard: hasLeftoverGoal ? discardPersistedGoal : undefined,
+    // A leftover goal counts on its own, so clearing the draft can't skip the
+    // prompt and its cleanup.
     isDirty:
+      hasLeftoverGoal ||
       goalTitle.length > 0 ||
       addStepDraft.length > 0 ||
       steps.length > 0 ||
@@ -141,18 +185,54 @@ export function NewGoalScreen() {
    * Evolu reports a failed write two ways (a throw from db/queries.ts's
    * validation guards, and a `{ ok: false }` Result from the engine), so both
    * are handled; the batch stops at the first failure and stays on the ready
-   * step. Rows already inserted are left in place — this codebase's mutation
-   * layer has no transactional primitive to roll them back with (see the plan's
-   * Not in Scope).
+   * step with the draft intact.
+   *
+   * The mutation layer has no transaction to roll back with, so a failure after
+   * createGoal leaves the goal row behind. `persistedRef` remembers it, and a
+   * retry reuses that goal instead of creating a second one (#720): it syncs
+   * the title if the user edited it, soft-deletes the step rows the failed
+   * attempt got through, and re-inserts the current draft's steps.
    */
   function handleStartWorking() {
     if (!goalTitle.trim()) return returnToNameStep();
     try {
-      const goalResult = createGoal(goalTitle);
-      if (!goalResult.ok) return reportCreateFailure(goalResult.error);
-      const goalId = goalResult.value.id as GoalId;
+      let persisted = persistedRef.current;
+      if (!persisted) {
+        const goalResult = createGoal(goalTitle);
+        if (!goalResult.ok) return reportCreateFailure(goalResult.error);
+        persisted = {
+          goalId: goalResult.value.id as GoalId,
+          title: goalTitle.trim(),
+          stepIds: [],
+        };
+        persistedRef.current = persisted;
+        setHasLeftoverGoal(true);
+      } else {
+        if (persisted.title !== goalTitle.trim()) {
+          const updateResult = updateGoal(persisted.goalId, {
+            title: goalTitle,
+          });
+          if (!updateResult.ok) return reportCreateFailure(updateResult.error);
+          persisted.title = goalTitle.trim();
+        }
+        // Drop the failed attempt's partial rows, newest first so sub-steps go
+        // before their parent: a failure part-way never leaves a live sub-step
+        // under a deleted parent. A row stays tracked until its delete
+        // succeeds, so a failure here is retried next time too.
+        while (persisted.stepIds.length > 0) {
+          const lastId = persisted.stepIds[persisted.stepIds.length - 1];
+          const deleteResult = deleteStep(lastId);
+          if (!deleteResult.ok) return reportCreateFailure(deleteResult.error);
+          persisted.stepIds.pop();
+        }
+      }
+      const { goalId, stepIds } = persisted;
 
       for (const [index, step] of steps.entries()) {
+        // E2E-only (#720): no-op unless both E2E flags are set; see the module.
+        if (consumeE2EStepWriteFault()) {
+          return reportCreateFailure(E2E_STEP_WRITE_FAULT);
+        }
         const stepResult = createStep(
           goalId,
           step.title,
@@ -161,6 +241,7 @@ export function NewGoalScreen() {
         );
         if (!stepResult.ok) return reportCreateFailure(stepResult.error);
         const parentStepId = stepResult.value.id as StepId;
+        stepIds.push(parentStepId);
 
         for (const [subIndex, sub] of (step.subSteps ?? []).entries()) {
           const subResult = createSubStep(
@@ -171,6 +252,7 @@ export function NewGoalScreen() {
             sub.plannedEvidenceTypes,
           );
           if (!subResult.ok) return reportCreateFailure(subResult.error);
+          stepIds.push(subResult.value.id as StepId);
         }
       }
 
