@@ -133,6 +133,16 @@ Trademark filing window:
 - Pre-launch (if cash allows): file EUIPO application — protection backdates to filing date even if registration completes after launch.
 - Hard deadline: file _before_ any organic press, social momentum, or App Store top-list appearance, since trademark squatters monitor those.
 
+## Amendment 2026-11-29: App Store permission
+
+**Problem.** `apps/native-rd` is AGPL-3.0-only and ships through the Apple App Store and Google Play. Apple's usage rules (device limits, DRM, extra terms) add restrictions that GPLv3-family licenses forbid (§10: no further restrictions). This is the conflict that got VLC and GNU Go pulled from the App Store. The original decision above did not address it.
+
+**Decision.** `apps/native-rd/LICENSE` now ends with an "Additional permission under GNU AGPL version 3 section 7" block. It lets anyone convey the app in object code through the App Store, Google Play or a comparable store despite those platform terms, provided the Corresponding Source stays available by other means. Recipients may drop the permission from their modified versions.
+
+**Why now.** `LICENSING.md` records a sole copyright holder, so the permission can be granted unilaterally. Once others contribute AGPL code, every contributor would need to agree.
+
+**What it does not change.** The trademark position stands: the permission covers the code, not the name or logo. Forks may ship to a store under their own name only.
+
 ## Open Questions
 
 - **Should `openbadges-types` (registry dep, not workspace package) also be Apache-2.0?** Out of scope of this ADR but should be revisited in its own repo.

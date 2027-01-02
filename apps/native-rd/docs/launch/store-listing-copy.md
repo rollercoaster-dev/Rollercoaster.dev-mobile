@@ -106,7 +106,7 @@ This one inverts it. One screen. One next step per active goal. That's it. The d
 
 WHAT THIS APP WON'T DO
 
-- No accounts. No signup. No email needed.
+- No account needed to use the app. No signup. No email.
 - No streaks. No "you've been away X days" guilt.
 - No daily nags. No notifications you didn't ask for.
 - No ads. No upsells.

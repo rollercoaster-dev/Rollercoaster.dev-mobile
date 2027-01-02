@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
 import * as Application from "expo-application";
 import {
   renderWithProviders,
@@ -11,7 +11,11 @@ import { i18n } from "../../../i18n";
 import { themeA11yLabel } from "../../../i18n/labels";
 import { capturedLoggerFor } from "../../../__tests__/logger-helpers";
 
-import { isSentryDebugToolsEnabled, SettingsScreen } from "../SettingsScreen";
+import {
+  isSentryDebugToolsEnabled,
+  PRIVACY_POLICY_URL,
+  SettingsScreen,
+} from "../SettingsScreen";
 
 // Must be captured at module scope, before beforeEach's clearAllMocks — see the
 // helper's own note on why.
@@ -375,6 +379,19 @@ describe("SettingsScreen", () => {
     expect(
       screen.getByText(Application.nativeApplicationVersion ?? "unknown"),
     ).toBeOnTheScreen();
+  });
+
+  it("opens the published privacy policy from the About section", () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    renderWithProviders(<SettingsScreen />);
+    fireEvent.press(
+      screen.getByRole("button", {
+        name: i18n.t("settings:about.privacyLabel"),
+      }),
+    );
+    expect(openURL).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    expect(PRIVACY_POLICY_URL).toBe("https://rollercoaster.dev/privacy");
+    openURL.mockRestore();
   });
 
   it("renders the footer text", () => {

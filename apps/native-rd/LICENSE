@@ -659,3 +659,26 @@ specific requirements.
 if any, to sign a "copyright disclaimer" for the program, if necessary.
 For more information on this, and how to apply and follow the GNU AGPL, see
 <https://www.gnu.org/licenses/>.
+
+                    ADDITIONAL PERMISSION UNDER
+             GNU AGPL VERSION 3 SECTION 7
+
+  Copyright (C) 2026 Joe Czarnecki
+
+  As an additional permission under section 7 of the GNU Affero General
+Public License, version 3, the copyright holder grants you permission to
+convey this program, or a work based on it, in object code form through
+the Apple App Store, Google Play, or a comparable app store or
+distribution platform, even where that platform's terms of service or
+usage rules impose restrictions (such as limits on the number of devices
+or installations, technical protection measures, or a requirement to
+accept additional terms) that would otherwise conflict with the terms of
+this License, provided that you make the Corresponding Source available
+as this License requires, by a means other than that platform.
+
+  This permission does not grant any right to use the names, logos or
+trademarks of rollercoaster.dev; see LICENSING.md in the repository root.
+
+  If you modify this program, you may extend this additional permission
+to your version, but you are not obligated to do so. If you do not wish
+to do so, delete this additional permission from your version.
