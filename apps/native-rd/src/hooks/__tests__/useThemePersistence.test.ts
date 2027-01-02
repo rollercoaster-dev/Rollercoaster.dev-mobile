@@ -87,7 +87,6 @@ const makeSettings = (overrides: Record<string, unknown> = {}) => ({
   fontScale: null,
   keyId: null,
   hasSeenWelcome: null,
-  focusTimelineHidden: null,
   ...overrides,
 });
 
