@@ -1,5 +1,16 @@
 # native-rd
 
+## [0.1.21](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/compare/v0.1.20...v0.1.21) (2027-01-02)
+
+
+### Bug Fixes
+
+* **native-rd:** drop the chevron from single-choice settings rows ([#887](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/issues/887)) ([4dc9d08](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/commit/4dc9d088067b39cb58b6df2d36543d96e606e30d))
+* **native-rd:** follow the header band with status bar glyphs on Welcome ([#883](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/issues/883)) ([ad5cd7e](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/commit/ad5cd7e3a3089be70261e8b8487cdecea8322009))
+* **native-rd:** keep theme picker rows under the finger while previewing ([#886](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/issues/886)) ([ad86ee6](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/commit/ad86ee6c4987e6300a3381952166dd8e0499c4ab))
+* **native-rd:** paint the tab bar strip with the header band colour ([#885](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/issues/885)) ([8fd5b08](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/commit/8fd5b08553e3a5079690aeeb8461fea031abd627))
+* **native-rd:** show full content at large type instead of truncating ([#892](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/issues/892)) ([31e3872](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/commit/31e3872b8f313c5470c1f466e65583df8a1a5e88))
+
 ## [0.1.20](https://github.com/rollercoaster-dev/Rollercoaster.dev-mobile/compare/v0.1.19...v0.1.20) (2026-11-28)
 
 
