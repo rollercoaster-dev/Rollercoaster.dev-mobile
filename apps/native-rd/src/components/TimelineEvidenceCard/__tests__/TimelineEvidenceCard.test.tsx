@@ -6,6 +6,7 @@ import {
 } from "../../../__tests__/test-utils";
 import { TimelineEvidenceCard } from "../TimelineEvidenceCard";
 import type { EvidenceItemData } from "../../../types/evidence";
+import { mockFontScale } from "../../../__tests__/fontScale";
 
 const evidence: EvidenceItemData = {
   id: "ev-1",
@@ -53,5 +54,18 @@ describe("TimelineEvidenceCard", () => {
       ).toBeNull();
       expect(screen.getByText("Progress photo")).toBeOnTheScreen();
     });
+  });
+
+  // #752: the label is the user's own name for their proof.
+  it("keeps the label to one line at default size and wraps it at large type", () => {
+    renderWithProviders(
+      <TimelineEvidenceCard evidence={evidence} onPress={jest.fn()} />,
+    );
+    expect(screen.getByText("Progress photo").props.numberOfLines).toBe(1);
+
+    mockFontScale(1.5);
+    expect(
+      screen.getByText("Progress photo").props.numberOfLines,
+    ).toBeUndefined();
   });
 });

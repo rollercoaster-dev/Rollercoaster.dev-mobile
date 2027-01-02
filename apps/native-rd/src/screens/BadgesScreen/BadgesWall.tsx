@@ -24,6 +24,7 @@ import {
   CELL_WIDTH,
 } from "../../components/BadgeWallCell/BadgeWallCell.styles";
 import { useAnimationPref } from "../../hooks/useAnimationPref";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { formatDate } from "../../utils/format";
 import { palette } from "../../themes/palette";
 import {
@@ -161,6 +162,7 @@ export function BadgesWall({
 }: BadgesWallProps) {
   const { t, i18n } = useTranslation(["badges"]);
   const { animationPref } = useAnimationPref();
+  const { isLargeType } = useTypeScale();
   // Lay the grid out against the surface's OWN width (measured via onLayout),
   // not the window — so the columns fit inside whatever container the wall sits
   // in (full-bleed screen, a Storybook preview frame, a tablet split view) and
@@ -280,7 +282,9 @@ export function BadgesWall({
   // (smaller art, tighter gaps, no arrow) that hands the reclaimed width to the
   // title. `width` is the surface's own measured width (window seed pre-layout),
   // so this reacts to embedded/split containers, not just the device size.
-  const isNarrow = width > 0 && width < SPOTLIGHT_NARROW_WIDTH;
+  // Large type starves the title the same way a narrow surface does, so it
+  // takes the compact layout too, and the title wraps in full (#752).
+  const isNarrow = isLargeType || (width > 0 && width < SPOTLIGHT_NARROW_WIDTH);
   const spotlightArtSize = isNarrow ? SPOTLIGHT_ART_COMPACT : CELL_SIZE;
 
   // Pack as many fixed-width labeled cells as fit across the measured surface width;
@@ -347,7 +351,7 @@ export function BadgesWall({
               <Text
                 variant="title"
                 style={styles.spotlightTitle}
-                numberOfLines={2}
+                numberOfLines={isLargeType ? undefined : 2}
               >
                 {spotlight.goalTitle}
               </Text>

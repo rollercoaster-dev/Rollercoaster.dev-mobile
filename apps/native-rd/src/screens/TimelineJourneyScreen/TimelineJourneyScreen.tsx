@@ -74,7 +74,7 @@ function findCurrentLeafId(
 function TimelineContent({ goalId }: { goalId: string }) {
   const navigation = useNavigation<NavigationProp<GoalsStackParamList>>();
   const { t, i18n } = useTranslation(["timelineJourney"]);
-  const { isAccessibilitySize } = useTypeScale();
+  const { isAccessibilitySize, isLargeType } = useTypeScale();
   const rows = useQuery(goalsQuery);
   const goal = rows.find((r) => r.id === goalId);
   const stepRows = useQuery(stepsByGoalQuery(goalId as GoalId));
@@ -208,48 +208,65 @@ function TimelineContent({ goalId }: { goalId: string }) {
     navigation.navigate("EditMode", { goalId });
   };
 
-  return (
-    <View style={{ flex: 1 }}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View
-          style={[
-            styles.headerRow,
-            isAccessibilitySize && styles.headerStacked,
-          ]}
-          testID="timeline-header-row"
+  // At large type the header scrolls with the timeline instead of staying
+  // pinned above it, so the goal title and description can show in full
+  // without crowding the steps off the screen (#752).
+  const header = (
+    <View style={styles.header}>
+      <View
+        style={[styles.headerRow, isAccessibilitySize && styles.headerStacked]}
+        testID="timeline-header-row"
+      >
+        <Text
+          style={[styles.title, isAccessibilitySize && styles.titleStacked]}
+          numberOfLines={isLargeType ? undefined : 2}
+          accessible
+          accessibilityRole="header"
         >
-          <Text
-            style={[styles.title, isAccessibilitySize && styles.titleStacked]}
-            numberOfLines={2}
-            accessible
-            accessibilityRole="header"
-          >
-            {goal.title}
-          </Text>
-          <View style={styles.headerActions}>
-            <Button
-              label={t("timelineJourney:editButton")}
-              onPress={handleEditPress}
-              variant="secondary"
-              size="sm"
-              testID="timeline-edit-button"
-            />
-          </View>
-        </View>
-        {goal.description && (
-          <Text style={styles.description} numberOfLines={3}>
-            {goal.description}
-          </Text>
-        )}
-        <View style={styles.breakdownContainer}>
-          <TimelineBreakdownBar counts={counts} />
+          {goal.title}
+        </Text>
+        <View style={styles.headerActions}>
+          <Button
+            label={t("timelineJourney:editButton")}
+            onPress={handleEditPress}
+            variant="secondary"
+            size="sm"
+            testID="timeline-edit-button"
+          />
         </View>
       </View>
+      {goal.description && (
+        <Text
+          style={styles.description}
+          numberOfLines={isLargeType ? undefined : 3}
+        >
+          {goal.description}
+        </Text>
+      )}
+      <View style={styles.breakdownContainer}>
+        <TimelineBreakdownBar counts={counts} />
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      {isLargeType ? null : header}
 
       {/* Timeline */}
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.timelineContainer}>
+      <ScrollView
+        contentContainerStyle={
+          isLargeType ? styles.scrollContentLargeType : styles.scrollContent
+        }
+        testID="timeline-scroll"
+      >
+        {isLargeType ? header : null}
+        <View
+          style={[
+            styles.timelineContainer,
+            isLargeType && styles.timelineContainerLargeType,
+          ]}
+        >
           {stepsWithChildren.map((step, index) => (
             <TimelineStep
               key={step.id}

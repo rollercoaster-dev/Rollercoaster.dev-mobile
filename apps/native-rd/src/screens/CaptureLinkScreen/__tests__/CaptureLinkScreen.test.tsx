@@ -9,6 +9,7 @@ import {
   within,
 } from "../../../__tests__/test-utils";
 import { i18n } from "../../../i18n";
+import { mockFontScale } from "../../../__tests__/fontScale";
 import { CaptureLinkScreen } from "../CaptureLinkScreen";
 import { createEvidence, EvidenceType } from "../../../db";
 import { STRING_1000_MAX_LENGTH } from "../../../db/schema";
@@ -388,6 +389,31 @@ describe("CaptureLinkScreen", () => {
     );
 
     expect(screen.queryByLabelText(/Link preview:/)).toBeNull();
+  });
+
+  describe("URL preview at large type (#752)", () => {
+    const previewUrl = () =>
+      screen.getByLabelText(
+        i18n.t("captureLink:preview.a11y", { url: "https://example.com" }),
+      );
+    const typeUrl = () =>
+      fireEvent.changeText(
+        screen.getByLabelText(i18n.t("captureLink:urlInput.label")),
+        "https://example.com",
+      );
+
+    it("clamps the preview to two lines at default size", () => {
+      renderScreen();
+      typeUrl();
+      expect(previewUrl().props.numberOfLines).toBe(2);
+    });
+
+    it("shows the whole pasted URL at large type", () => {
+      mockFontScale(1.5);
+      renderScreen();
+      typeUrl();
+      expect(previewUrl().props.numberOfLines).toBeUndefined();
+    });
   });
 
   describe("pseudo locale", () => {

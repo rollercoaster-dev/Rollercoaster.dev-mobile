@@ -3,10 +3,12 @@ import {
   View,
   Image,
   Pressable,
+  ScrollView,
   type NativeSyntheticEvent,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { Logger } from "../../shims/rd-logger";
 import { styles } from "./PhotoContent.styles";
 
@@ -21,6 +23,9 @@ export function PhotoContent({ uri, description }: PhotoContentProps) {
   const { t } = useTranslation(["common"]);
   const [imageError, setImageError] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  // Large type: the whole caption shows, in a capped strip that scrolls so the
+  // photo keeps most of the screen (#752).
+  const { isLargeType } = useTypeScale();
 
   useEffect(() => {
     setImageError(false);
@@ -78,7 +83,18 @@ export function PhotoContent({ uri, description }: PhotoContentProps) {
           />
         )}
       </View>
-      {description ? (
+      {description && isLargeType ? (
+        <ScrollView
+          style={styles.captionScrollLargeType}
+          contentContainerStyle={styles.captionBar}
+          testID="photo-caption-scroll"
+          // Android: keep the bar visible so a long caption reads as
+          // scrollable, not clipped. iOS flashes it on touch.
+          persistentScrollbar
+        >
+          <Text style={styles.captionText}>{description}</Text>
+        </ScrollView>
+      ) : description ? (
         <View style={styles.captionBar}>
           <Text style={styles.captionText} numberOfLines={2}>
             {description}

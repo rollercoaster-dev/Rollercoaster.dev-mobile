@@ -6,6 +6,7 @@ import {
   EVIDENCE_TYPE_LABELS,
 } from "../../constants/evidenceIcons";
 import { Text } from "../Text";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { styles } from "./TimelineEvidenceCard.styles";
 
 export interface TimelineEvidenceCardProps {
@@ -19,6 +20,8 @@ export function TimelineEvidenceCard({
   isGoal = false,
   onPress,
 }: TimelineEvidenceCardProps) {
+  // The label is what the user named their proof: wrap it at large type (#752).
+  const { isLargeType } = useTypeScale();
   // The Pressable wrapping the icon + label collapses both into a single a11y
   // node on iOS (accessibilityLabel becomes the element's name), so Maestro
   // can't find the inner label text directly. Drop the grouping in E2E mode;
@@ -43,7 +46,11 @@ export function TimelineEvidenceCard({
       <Text variant="metadata" style={styles.icon}>
         {EVIDENCE_TYPE_ICONS[evidence.type] ?? "\u{1F4C4}"}
       </Text>
-      <Text variant="caption" style={styles.label} numberOfLines={1}>
+      <Text
+        variant="caption"
+        style={styles.label}
+        numberOfLines={isLargeType ? undefined : 1}
+      >
         {evidence.label}
       </Text>
     </Pressable>

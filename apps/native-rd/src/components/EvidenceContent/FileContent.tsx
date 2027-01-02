@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
 import { Button } from "../Button";
+import { ScrollAtLargeType } from "../ScrollAtLargeType";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { openFile, tryParseJSON } from "../../utils/evidenceViewers";
 import { Logger } from "../../shims/rd-logger";
 import { styles } from "./FileContent.styles";
@@ -36,6 +38,9 @@ function getMimeType(metadata?: string): string | null {
 export function FileContent({ uri, description, metadata }: FileContentProps) {
   const { t } = useTranslation(["common"]);
   const filename = getFilename(uri, metadata);
+  // Same as LinkContent: show the whole name and note at large type, scroll
+  // the card instead of clipping (#752).
+  const { isLargeType } = useTypeScale();
   const mimeType = getMimeType(metadata);
 
   function handleOpen() {
@@ -45,17 +50,28 @@ export function FileContent({ uri, description, metadata }: FileContentProps) {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollAtLargeType
+      style={styles.container}
+      scrollStyle={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      testID="file-content"
+    >
       <View style={styles.card}>
         <Text style={styles.icon} accessibilityElementsHidden>
           {"\u{1F4C4}"}
         </Text>
-        <Text style={styles.filename} numberOfLines={2}>
+        <Text
+          style={styles.filename}
+          numberOfLines={isLargeType ? undefined : 2}
+        >
           {filename}
         </Text>
         {mimeType ? <Text style={styles.mimeType}>{mimeType}</Text> : null}
         {description && description !== filename ? (
-          <Text style={styles.description} numberOfLines={3}>
+          <Text
+            style={styles.description}
+            numberOfLines={isLargeType ? undefined : 3}
+          >
             {description}
           </Text>
         ) : null}
@@ -65,6 +81,6 @@ export function FileContent({ uri, description, metadata }: FileContentProps) {
           variant="primary"
         />
       </View>
-    </View>
+    </ScrollAtLargeType>
   );
 }

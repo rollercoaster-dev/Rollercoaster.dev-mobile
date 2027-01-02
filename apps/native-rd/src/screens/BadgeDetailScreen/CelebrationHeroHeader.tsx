@@ -22,6 +22,7 @@ import { ArrowLeft, Check, DotsThree } from "phosphor-react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { Text } from "../../components/Text";
 import { IconButton } from "../../components/IconButton";
+import { useTypeScale } from "../../hooks/useTypeScale";
 import { CelebrationSparkles } from "../../components/CelebrationSparkles";
 import { BadgeRenderer } from "../../badges/BadgeRenderer";
 import { createDefaultBadgeDesign, type BadgeDesign } from "../../badges/types";
@@ -66,10 +67,17 @@ function VerifiedCredentialChip({
   label: string;
   checkColor: string;
 }) {
+  // Large type: the label wraps inside the chip, which stays within the band,
+  // instead of cutting the earned date off (#752).
+  const { isLargeType } = useTypeScale();
   return (
     <View style={styles.chip} testID="verified-credential-chip">
       <Check size={16} weight="bold" color={checkColor} />
-      <Text variant="caption" style={styles.chipLabel} numberOfLines={1}>
+      <Text
+        variant="caption"
+        style={[styles.chipLabel, isLargeType && styles.chipLabelWrapping]}
+        numberOfLines={isLargeType ? undefined : 1}
+      >
         {label}
       </Text>
     </View>
@@ -88,6 +96,7 @@ export function CelebrationHeroHeader({
   overflowAccessibilityLabel = "More options",
 }: CelebrationHeroHeaderProps) {
   const { theme } = useUnistyles();
+  const { isLargeType } = useTypeScale();
 
   // Null design → the same monogram default the badge designer produces before
   // the user customises anything, so the pre-designed state renders identically
@@ -133,7 +142,7 @@ export function CelebrationHeroHeader({
       <Text
         variant="display"
         style={styles.title}
-        numberOfLines={2}
+        numberOfLines={isLargeType ? undefined : 2}
         accessibilityRole="header"
       >
         {badgeTitle}

@@ -9,6 +9,8 @@ import { i18n } from "../../../i18n";
 import { TimelineStep } from "../TimelineStep";
 import type { TimelineStepChild } from "../TimelineStep";
 import type { EvidenceItemData } from "../../../types/evidence";
+import { StyleSheet } from "react-native";
+import { mockFontScale } from "../../../__tests__/fontScale";
 
 const baseStep = {
   id: "step-1",
@@ -544,6 +546,39 @@ describe("TimelineStep", () => {
       );
       expect(screen.getByTestId("timeline-node-2-a")).toBeOnTheScreen();
       expect(screen.getByTestId("timeline-node-2-b")).toBeOnTheScreen();
+    });
+  });
+
+  describe("large type (#752)", () => {
+    const subSteps: TimelineStepChild[] = [
+      { id: "c1", title: "First child", status: "pending", evidence: [] },
+    ];
+    const headerWraps = (testID: string) =>
+      StyleSheet.flatten(screen.getByTestId(testID).props.style).flexWrap;
+
+    it("clamps step and child titles beside their pills at default size", () => {
+      renderWithProviders(<TimelineStep {...baseProps} subSteps={subSteps} />);
+      expect(screen.getByText("Read the docs").props.numberOfLines).toBe(2);
+      expect(screen.getByText("First child").props.numberOfLines).toBe(2);
+      expect(headerWraps("timeline-step-header-step-1")).toBeUndefined();
+    });
+
+    it("wraps titles in full at large type", () => {
+      mockFontScale(1.4);
+      renderWithProviders(<TimelineStep {...baseProps} subSteps={subSteps} />);
+      expect(
+        screen.getByText("Read the docs").props.numberOfLines,
+      ).toBeUndefined();
+      expect(
+        screen.getByText("First child").props.numberOfLines,
+      ).toBeUndefined();
+    });
+
+    it("drops the state pill under the title at accessibility sizes", () => {
+      mockFontScale(2);
+      renderWithProviders(<TimelineStep {...baseProps} subSteps={subSteps} />);
+      expect(headerWraps("timeline-step-header-step-1")).toBe("wrap");
+      expect(headerWraps("timeline-child-header-c1")).toBe("wrap");
     });
   });
 });

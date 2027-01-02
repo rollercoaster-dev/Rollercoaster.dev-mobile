@@ -40,6 +40,15 @@ export const styles = StyleSheet.create((theme) => ({
   titleContainer: {
     flex: 1,
   },
+  // Accessibility sizes (#752): the row wraps and the title takes a full line,
+  // so the state pill and chevron sit under it instead of squeezing it.
+  headerStacked: {
+    flexWrap: "wrap",
+  },
+  titleContainerStacked: {
+    flex: 0,
+    width: "100%",
+  },
   title: {
     fontSize: theme.size.md,
     // A two-line header title: keep it compact, not body's 1.6 reading leading.
