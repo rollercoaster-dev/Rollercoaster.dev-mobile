@@ -202,7 +202,10 @@ export const Schema = {
     fontScale: nullOr(Int), // Integer percentage: 100 = default, 80-150 range
     keyId: nullOr(NonEmptyString1000), // UUID referencing Ed25519 keypair in SecureStore
     hasSeenWelcome: nullOr(Int), // 1 = seen, null = first launch
-    focusTimelineHidden: nullOr(Int), // 1 = hidden, null = visible (default)
+    // Retired (#525): backed the old Focus Mode MiniTimeline eye-toggle, removed
+    // in #466. Nothing reads or writes it. The column stays because Evolu
+    // schemas are additive and existing local DBs may still hold 1 values.
+    focusTimelineHidden: nullOr(Int),
     // 1 = the Goals-screen tutorial offer was dismissed or the tutorial was
     // started; null = still offered. Never cleared, so the offer cannot come
     // back after the tutorial goal is completed or deleted.

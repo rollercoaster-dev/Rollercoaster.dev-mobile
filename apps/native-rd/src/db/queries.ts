@@ -1826,7 +1826,6 @@ export function updateUserSettings(
     density?: string | null;
     animationPref?: string | null;
     fontScale?: number | null;
-    focusTimelineHidden?: number | null;
   },
 ) {
   const update: Record<string, unknown> = { id };
@@ -1850,15 +1849,6 @@ export function updateUserSettings(
     "Font scale",
   );
   if (fontScale !== undefined) update.fontScale = fontScale;
-
-  const focusTimelineHidden = validateIntField(
-    fields.focusTimelineHidden,
-    "focusTimelineHidden",
-    "focusTimelineHidden",
-  );
-  if (focusTimelineHidden !== undefined) {
-    update.focusTimelineHidden = focusTimelineHidden;
-  }
 
   try {
     return evolu.update(
